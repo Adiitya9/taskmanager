@@ -9,6 +9,7 @@ node_modules/
 # Production
 /build
 /dist
+frontend/build/
 
 # Environment variables
 .env
@@ -53,6 +54,7 @@ Thumbs.db
 .cache/
 dist/
 out/
+.local_node/
 
 # Python
 __pycache__/

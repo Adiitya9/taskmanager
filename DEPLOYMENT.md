@@ -33,7 +33,7 @@ Visit: https://railway.app
 2. Select "Deploy from GitHub repo"
 3. Connect your GitHub account
 4. Select taskflow repository
-5. Railway detects Node.js project
+5. Railway detects the root Node.js project
 6. Set environment variables:
 
 ```
@@ -41,13 +41,18 @@ PORT=5000
 NODE_ENV=production
 MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/taskflow
 JWT_SECRET=use_a_strong_random_string_here
-FRONTEND_URL=https://your-frontend-domain.com
+FRONTEND_URL=https://your-app.up.railway.app
 ```
 
 7. Click Deploy
-8. Railway generates live URL (e.g., taskflow-backend-prod.railway.app)
+8. Railway builds the frontend, starts the Express server, and generates a live URL
 
-### 4. Deploy Frontend (Optional - Use Vercel/Netlify)
+TaskFlow is configured to deploy as one Railway service:
+- `npm install` installs backend and frontend dependencies
+- `npm run build` builds the React frontend
+- `npm start` launches the backend, which serves the built frontend in production
+
+### 4. Deploy Frontend Separately (Optional - Use Vercel/Netlify)
 
 **Vercel:**
 ```bash
@@ -73,28 +78,24 @@ netlify deploy --prod
 curl https://your-railway-url/api/health
 
 # Test frontend
-Visit https://your-vercel-url
+Visit https://your-railway-url
 ```
 
 ### 6. Configure CORS
 
-Update backend CORS settings in `server.js`:
-```javascript
-app.use(cors({
-  origin: [
-    'https://your-vercel-url.vercel.app',
-    'https://your-netlify-url.netlify.app',
-    'http://localhost:3000'
-  ]
-}));
+If you use the single-service Railway deployment, set:
+```env
+FRONTEND_URL=https://your-app.up.railway.app
 ```
+
+If you deploy the frontend separately, set `FRONTEND_URL` to that frontend domain instead.
 
 ## Environment Variables Checklist
 
 - [ ] MONGODB_URI - MongoDB Atlas connection string
 - [ ] JWT_SECRET - Strong random string (min 32 chars)
 - [ ] NODE_ENV - Set to "production"
-- [ ] FRONTEND_URL - Frontend deployment URL
+- [ ] FRONTEND_URL - Railway app URL, or your separately deployed frontend URL
 - [ ] PORT - Set to 5000 (Railway default)
 
 ## Health Check
@@ -105,7 +106,7 @@ GET /api/health
 
 # Should return:
 {
-  "status": "Server is running"
+  "status": "ok"
 }
 ```
 
@@ -172,8 +173,8 @@ On Railway dashboard:
 
 ## Live URLs Format
 
-- Backend: https://taskflow-backend-prod.railway.app
-- Frontend: https://taskflow-frontend.vercel.app
+- Combined app: https://taskflow-production.up.railway.app
+- Optional separate frontend: https://taskflow-frontend.vercel.app
 - Database: MongoDB Atlas (private)
 
 ---

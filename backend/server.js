@@ -4,31 +4,58 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const path = require('path');
 
 dotenv.config();
 
 const app = express();
 
 // Middleware
-app.use(cors());
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+].filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error('Not allowed by CORS'));
+  },
+}));
 app.use(express.json());
 
 // Database Connection
-const { MongoMemoryServer } = require('mongodb-memory-server');
+let mongoServerInstance = null;
+
+const isPlaceholderMongoUri = (uri = '') =>
+  !uri ||
+  uri.includes('username:password') ||
+  uri.includes('your-mongodb-uri') ||
+  uri.includes('<db_password>');
 
 const connectDB = async () => {
-  let uri = process.env.MONGODB_URI;
-  if (!uri || uri.includes('localhost') || uri.includes('cluster.mongodb.net')) {
-    const mongoServer = await MongoMemoryServer.create();
-    uri = mongoServer.getUri();
+  const configuredUri = process.env.MONGODB_URI;
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (isProduction && isPlaceholderMongoUri(configuredUri)) {
+    throw new Error('MONGODB_URI must be set to a real database connection string in production');
+  }
+
+  let uri = configuredUri;
+  if (isPlaceholderMongoUri(configuredUri)) {
+    const { MongoMemoryServer } = require('mongodb-memory-server');
+    mongoServerInstance = await MongoMemoryServer.create();
+    uri = mongoServerInstance.getUri();
     console.log(`Using in-memory MongoDB at ${uri}`);
   }
-  mongoose.connect(uri, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+
+  await mongoose.connect(uri);
+  console.log('✅ Connected to MongoDB');
 };
-connectDB();
 
 // ========== SCHEMAS & MODELS ==========
 
@@ -516,7 +543,11 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
 // ========== HEALTH CHECK ==========
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'Server is running' });
+  res.json({
+    status: 'ok',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    environment: process.env.NODE_ENV || 'development',
+  });
 });
 
 // ========== ERROR HANDLER ==========
@@ -527,8 +558,33 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`✅ Server running on port ${PORT}`);
+
+const frontendBuildPath = path.resolve(__dirname, '../frontend/build');
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(frontendBuildPath));
+
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      return next();
+    }
+
+    return res.sendFile(path.join(frontendBuildPath, 'index.html'));
+  });
+}
+
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`✅ Server running on port ${PORT}`);
+  });
+};
+
+startServer().catch((error) => {
+  console.error('Failed to start server:', error);
+  if (mongoServerInstance) {
+    mongoServerInstance.stop();
+  }
+  process.exit(1);
 });
 
 module.exports = app;

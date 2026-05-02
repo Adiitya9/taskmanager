@@ -68,6 +68,8 @@ A modern, full-stack project management application with real-time collaboration
 
 ```
 taskflow/
+├── package.json           # Root deploy scripts
+├── railway.json           # Railway build/start config
 ├── backend/
 │   ├── server.js           # Express server setup
 │   ├── package.json        # Dependencies
@@ -148,6 +150,18 @@ npm start
 ```
 
 The frontend will open at `http://localhost:3000`
+
+### Production Build Flow
+
+From the project root:
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+The root scripts install both apps, build the React frontend, and let the Express backend serve the compiled frontend in production.
 
 ## 📚 API Documentation
 
@@ -358,6 +372,7 @@ git push origin main
   - `MONGODB_URI=your_mongodb_atlas_uri`
   - `JWT_SECRET=your_jwt_secret`
   - `NODE_ENV=production`
+  - `FRONTEND_URL=https://your-app.up.railway.app`
 
 4. **Set Up MongoDB**
 - Create free MongoDB Atlas cluster
@@ -365,15 +380,16 @@ git push origin main
 - Add to Railway environment variables
 
 5. **Deploy**
-- Railway automatically deploys on push
+- Railway uses the root `package.json` and `railway.json`
+- `npm run build` compiles the frontend during deploy
+- `npm start` runs the backend and serves the frontend from the same service
 - Check logs for deployment status
 
 ### Deployment Checklist
 - [ ] MongoDB Atlas cluster created
 - [ ] Environment variables configured
-- [ ] Backend deployed successfully
-- [ ] Frontend deployed (Vercel/Netlify)
-- [ ] CORS configured for frontend URL
+- [ ] Combined Railway app deployed successfully
+- [ ] CORS configured for deployed app URL
 - [ ] SSL/HTTPS enabled
 - [ ] Database backups configured
 
