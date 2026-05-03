@@ -30,6 +30,7 @@ app.use(express.json());
 
 // Database Connection
 let mongoServerInstance = null;
+const useInMemoryDb = process.env.USE_IN_MEMORY_DB === 'true';
 
 const isPlaceholderMongoUri = (uri = '') =>
   !uri ||
@@ -41,12 +42,16 @@ const connectDB = async () => {
   const configuredUri = process.env.MONGODB_URI;
   const isProduction = process.env.NODE_ENV === 'production';
 
-  if (isProduction && isPlaceholderMongoUri(configuredUri)) {
-    throw new Error('MONGODB_URI must be set to a real database connection string in production');
+  if (useInMemoryDb && isProduction) {
+    throw new Error('USE_IN_MEMORY_DB cannot be enabled in production');
+  }
+
+  if (!useInMemoryDb && isPlaceholderMongoUri(configuredUri)) {
+    throw new Error('MONGODB_URI must be set to a real database connection string');
   }
 
   let uri = configuredUri;
-  if (isPlaceholderMongoUri(configuredUri)) {
+  if (useInMemoryDb) {
     const { MongoMemoryServer } = require('mongodb-memory-server');
     mongoServerInstance = await MongoMemoryServer.create();
     uri = mongoServerInstance.getUri();
