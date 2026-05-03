@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
+  BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import './App.css';
 
@@ -28,7 +28,7 @@ function AuthProvider({ children }) {
     } else {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, fetchUser]);
 
   const fetchUser = async () => {
     try {
@@ -201,7 +201,7 @@ function App() {
     if (token) {
       fetchProjects();
     }
-  }, [token]);
+  }, [token, fetchProjects]);
 
   const fetchProjects = async () => {
     setAppLoading(true);
@@ -567,12 +567,6 @@ function StatCard({ label, value, color }) {
 }
 
 function TaskBoard({ title, status, tasks, onUpdateStatus }) {
-  const statuses = {
-    'Todo': ['In Progress'],
-    'In Progress': ['In Review', 'Todo'],
-    'Done': ['Todo', 'In Progress'],
-  };
-
   return (
     <div className="bg-white rounded-lg p-4 shadow">
       <h3 className="font-bold text-gray-800 mb-4">{title}</h3>
