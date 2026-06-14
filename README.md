@@ -543,6 +543,3 @@ For issues, questions, or suggestions, please open an issue on GitHub.
 - [ ] Webhook integrations
 - [ ] API rate limiting
 
----
-
-**Built with ❤️ by TaskFlow Team**
